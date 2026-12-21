@@ -1,0 +1,80 @@
+#!/usr/bin/env python3
+"""Fetch and validate a public V2Ray subscription source without destroying last-good output."""
+from __future__ import annotations
+
+import os
+import re
+import sys
+import tempfile
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+SOURCE_URL = os.environ.get(
+    "V2RAY_SOURCE_URL",
+    "https://raw.githubusercontent.com/AzadNetCH/Clash/main/V2Ray.txt",
+)
+OUTPUT = Path(__file__).resolve().parents[1] / "config_file.txt"
+ALLOWED = ("vmess://", "vless://", "trojan://", "ss://", "socks://", "socks5://")
+MIN_ITEMS = int(os.environ.get("V2RAY_MIN_ITEMS", "5"))
+TIMEOUT = 25
+
+
+def fetch() -> str:
+    request = urllib.request.Request(
+        SOURCE_URL,
+        headers={"User-Agent": "adnani-v2ray-config/1.0", "Accept": "text/plain"},
+    )
+    with urllib.request.urlopen(request, timeout=TIMEOUT) as response:
+        if response.status != 200:
+            raise RuntimeError(f"source returned HTTP {response.status}")
+        raw = response.read(8 * 1024 * 1024 + 1)
+    if len(raw) > 8 * 1024 * 1024:
+        raise RuntimeError("source exceeds 8 MiB safety limit")
+    return raw.decode("utf-8-sig", errors="strict")
+
+
+def validate(text: str) -> list[str]:
+    found: list[str] = []
+    seen: set[str] = set()
+    for raw_line in text.splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#"):
+            continue
+        if line.startswith(ALLOWED) and re.match(r"^[a-zA-Z0-9+.-]+://\\S+$", line):
+            if line not in seen:
+                seen.add(line)
+                found.append(line)
+    if len(found) < MIN_ITEMS:
+        raise RuntimeError(f"only {len(found)} valid unique proxy links; minimum is {MIN_ITEMS}")
+    return found
+
+
+def atomic_write(lines: list[str]) -> None:
+    OUTPUT.parent.mkdir(parents=True, exist_ok=True)
+    data = ("\\n".join(lines) + "\\n").encode("utf-8")
+    fd, temp_name = tempfile.mkstemp(prefix=".config_file.", dir=str(OUTPUT.parent))
+    try:
+        with os.fdopen(fd, "wb") as stream:
+            stream.write(data)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temp_name, OUTPUT)
+    finally:
+        if os.path.exists(temp_name):
+            os.unlink(temp_name)
+
+
+def main() -> int:
+    try:
+        entries = validate(fetch())
+        atomic_write(entries)
+        print(f"Updated {OUTPUT.name}: {len(entries)} validated unique entries")
+        return 0
+    except (OSError, UnicodeError, urllib.error.URLError, RuntimeError, ValueError) as exc:
+        print(f"Update rejected; existing output preserved: {exc}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
