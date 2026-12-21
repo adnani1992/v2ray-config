@@ -8,6 +8,7 @@ import sys
 import tempfile
 import urllib.error
 import urllib.request
+from urllib.parse import urlparse
 from pathlib import Path
 
 SOURCE_URL = os.environ.get("V2RAY_SOURCE_URL", "").strip()
@@ -23,6 +24,9 @@ def fetch() -> str:
         raise RuntimeError(
             "V2RAY_SOURCE_URL is required; no third-party source is assumed or redistributed by default"
         )
+    parsed = urlparse(SOURCE_URL)
+    if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password:
+        raise RuntimeError("V2RAY_SOURCE_URL must be an HTTPS URL without embedded credentials")
     request = urllib.request.Request(
         SOURCE_URL,
         headers={"User-Agent": "adnani-v2ray-config/1.0", "Accept": "text/plain"},
