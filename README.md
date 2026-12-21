@@ -1,20 +1,32 @@
 # ADNANI V2Ray Config
 
-Independent subscription refresh workflow for validated public V2Ray-compatible links.
+Independent subscription refresh workflow for validated V2Ray-compatible links.
 
-## Subscription
-Use this repository's own artifact:
+## Subscription output
 
-`https://raw.githubusercontent.com/adnani1992/v2ray-config/work/independent-audit-2026-12-21/config_file.txt`
+The repository publishes its generated output at:
 
-The working branch is for testing only. Do not switch production clients to this URL until the workflow has completed successfully and the generated file has been tested in a client.
+`https://raw.githubusercontent.com/adnani1992/v2ray-config/main/config_file.txt`
 
-## Refresh behavior
-- GitHub Actions is configured for a 10-minute schedule and manual dispatch.
-- The generator downloads the configured source, checks HTTP success, UTF-8 validity, supported URI schemes, deduplicates entries, and enforces a minimum number of valid entries.
-- It writes atomically. Failed or undersized downloads do not overwrite the last known-good file.
-- The default source is the currently configured public source. Set the repository variable `V2RAY_SOURCE_URL` to change it.
-- Optional repository variable `V2RAY_MIN_ITEMS` controls the minimum accepted number of unique entries (default 5).
+Do not use the working-branch artifact as a production subscription. The main-branch URL is only valid after the reviewed pull request is merged and a successful refresh has produced a client-tested file.
 
-## Important
-GitHub scheduled workflows can be delayed or disabled by GitHub inactivity policies. Check Actions run history before relying on a strict refresh interval. Never add private subscription URLs, tokens, UUIDs, or passwords to committed files.
+## Configure an authorized source
+
+Before any refresh, an owner must set the repository Actions variable:
+
+- `V2RAY_SOURCE_URL`: HTTPS URL of a source the owner is authorized to retrieve and redistribute.
+- `V2RAY_MIN_ITEMS`: optional minimum number of unique entries (default 5).
+
+There is deliberately no built-in third-party source. The previously referenced public source has no declared repository license, so it is not configured as a default and its contents must not be republished without permission.
+
+## Refresh and safety behavior
+
+- GitHub Actions validates the Python generator on pull requests.
+- A scheduled workflow is configured for every 10 minutes. GitHub schedules run only from the default branch and can be delayed; check the Actions run history before relying on freshness.
+- The generator checks HTTP success, response size, UTF-8, supported URI schemes, duplicate entries, and a minimum unique-entry count.
+- Output is replaced atomically only after validation. A failed or undersized fetch preserves the previous file.
+- The refresh job does not run on pull requests.
+
+## Security and privacy
+
+Never commit private subscription URLs, access tokens, UUIDs, passwords, or personal credentials. Do not treat public proxy links as private or trusted. Validate the output in a disposable client before moving any live device to it.
