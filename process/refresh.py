@@ -10,10 +10,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-SOURCE_URL = os.environ.get(
-    "V2RAY_SOURCE_URL",
-    "https://raw.githubusercontent.com/AzadNetCH/Clash/main/V2Ray.txt",
-)
+SOURCE_URL = os.environ.get("V2RAY_SOURCE_URL", "").strip()
 OUTPUT = Path(__file__).resolve().parents[1] / "config_file.txt"
 ALLOWED = ("vmess://", "vless://", "trojan://", "ss://", "socks://", "socks5://")
 MIN_ITEMS = int(os.environ.get("V2RAY_MIN_ITEMS", "5"))
@@ -22,6 +19,10 @@ URI_RE = re.compile(r"^[a-zA-Z][a-zA-Z0-9+.-]*://\S+$")
 
 
 def fetch() -> str:
+    if not SOURCE_URL:
+        raise RuntimeError(
+            "V2RAY_SOURCE_URL is required; no third-party source is assumed or redistributed by default"
+        )
     request = urllib.request.Request(
         SOURCE_URL,
         headers={"User-Agent": "adnani-v2ray-config/1.0", "Accept": "text/plain"},
