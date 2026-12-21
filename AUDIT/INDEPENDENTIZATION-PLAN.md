@@ -37,3 +37,19 @@ This document records findings only. No runtime configuration, subscription payl
 - The workflow's actual schedule is visible and documented.
 - The subscription URL resolves to this repository's own artifact.
 - No secrets or private subscription values are committed.
+
+
+## Follow-up hardening completed on the work branch
+
+- Removed the implicit AzadNetCH source fallback. The refresh now fails closed unless `V2RAY_SOURCE_URL` is explicitly configured by the repository owner.
+- Enforced HTTPS and rejected source URLs containing embedded credentials.
+- Corrected the URI matcher and atomic output line endings.
+- Expanded the unit suite to cover deduplication order, malformed entries, missing source configuration, and insecure source URLs.
+- The six unit tests were executed in an isolated Python environment and all passed.
+
+## Remaining activation gates
+
+- GitHub Actions has not run for the draft PR. The workflow file exists only on the proposed branch; GitHub does not expose it as a repository workflow until it is present on the default branch. The current connected GitHub tools cannot enable Actions or dispatch a workflow from this unmerged branch.
+- The repository owner must configure an authorized HTTPS `V2RAY_SOURCE_URL` Actions variable before the refresh job can succeed.
+- The PR must be reviewed and merged by the owner before scheduled refreshes can run from the default branch. No merge was performed.
+- The generated subscription must be tested in a disposable client before any live client is switched.
