@@ -18,6 +18,7 @@ OUTPUT = Path(__file__).resolve().parents[1] / "config_file.txt"
 ALLOWED = ("vmess://", "vless://", "trojan://", "ss://", "socks://", "socks5://")
 MIN_ITEMS = int(os.environ.get("V2RAY_MIN_ITEMS", "5"))
 TIMEOUT = 25
+URI_RE = re.compile(r"^[a-zA-Z][a-zA-Z0-9+.-]*://\S+$")
 
 
 def fetch() -> str:
@@ -41,7 +42,7 @@ def validate(text: str) -> list[str]:
         line = raw_line.strip()
         if not line or line.startswith("#"):
             continue
-        if line.startswith(ALLOWED) and re.match(r"^[a-zA-Z0-9+.-]+://\\S+$", line):
+        if line.startswith(ALLOWED) and URI_RE.fullmatch(line):
             if line not in seen:
                 seen.add(line)
                 found.append(line)
@@ -52,7 +53,7 @@ def validate(text: str) -> list[str]:
 
 def atomic_write(lines: list[str]) -> None:
     OUTPUT.parent.mkdir(parents=True, exist_ok=True)
-    data = ("\\n".join(lines) + "\\n").encode("utf-8")
+    data = ("\n".join(lines) + "\n").encode("utf-8")
     fd, temp_name = tempfile.mkstemp(prefix=".config_file.", dir=str(OUTPUT.parent))
     try:
         with os.fdopen(fd, "wb") as stream:
