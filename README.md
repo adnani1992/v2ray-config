@@ -1,29 +1,20 @@
-# v2ray-config
+# ADNANI V2Ray Config
 
-### This is learning project and just develop for practice with programming languages
+Independent subscription refresh workflow for validated public V2Ray-compatible links.
 
+## Subscription
+Use this repository's own artifact:
 
-### Features
+`https://raw.githubusercontent.com/adnani1992/v2ray-config/work/independent-audit-2026-12-21/config_file.txt`
 
-- This repo provides you with new v2ray configs
+The working branch is for testing only. Do not switch production clients to this URL until the workflow has completed successfully and the generated file has been tested in a client.
 
-- This repo refresh v2ray config each 10 minutes.
+## Refresh behavior
+- GitHub Actions is configured for a 10-minute schedule and manual dispatch.
+- The generator downloads the configured source, checks HTTP success, UTF-8 validity, supported URI schemes, deduplicates entries, and enforces a minimum number of valid entries.
+- It writes atomically. Failed or undersized downloads do not overwrite the last known-good file.
+- The default source is the currently configured public source. Set the repository variable `V2RAY_SOURCE_URL` to change it.
+- Optional repository variable `V2RAY_MIN_ITEMS` controls the minimum accepted number of unique entries (default 5).
 
-- Without payment and for free
---------
-
-## How to use
-
-- in v2ray client, subscribtion section copy this link
-
-
-> [https://raw.githubusercontent.com/mostafasadeghifar/v2ray-config/main/config_file.txt](https://raw.githubusercontent.com/mostafasadeghifar/v2ray-config/main/config_file.txt)
-
-- select update subscription and enjoy new config        
-
-
-
-
-![](https://pandao.github.io/editor.md/examples/images/4.jpg)
-
-
+## Important
+GitHub scheduled workflows can be delayed or disabled by GitHub inactivity policies. Check Actions run history before relying on a strict refresh interval. Never add private subscription URLs, tokens, UUIDs, or passwords to committed files.
