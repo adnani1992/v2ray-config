@@ -47,6 +47,12 @@ class RefreshValidationTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "V2RAY_SOURCE_URL is required"):
                 refresh.fetch()
 
+    def test_rejects_non_https_source(self):
+        for url in ("http://example.com/sub.txt", "file:///tmp/sub.txt", "https://user:pass@example.com/sub.txt"):
+            with self.subTest(url=url), patch.object(refresh, "SOURCE_URL", url):
+                with self.assertRaisesRegex(RuntimeError, "must be an HTTPS URL"):
+                    refresh.fetch()
+
 
 if __name__ == "__main__":
     unittest.main()
