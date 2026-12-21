@@ -20,7 +20,7 @@ class RefreshValidationTests(unittest.TestCase):
             "# comment",
             "",
         ])
-        self.assertEqual(len(refresh.validate(text)), 2)
+        with patch.object(refresh, "MIN_ITEMS", 2):\n            self.assertEqual(len(refresh.validate(text)), 2)
 
     def test_rejects_too_few_valid_entries(self):
         with self.assertRaises(RuntimeError):
@@ -39,7 +39,7 @@ class RefreshValidationTests(unittest.TestCase):
             "ss://YWVzLTEyOC1nY206cGFzcw@example.com:443",
             "vmess://eyJ2IjoiMiJ9",
         ]
-        self.assertEqual(refresh.validate("\\n".join(values)), values[:2] + values[3:])
+        with patch.object(refresh, "MIN_ITEMS", 4):\n            self.assertEqual(refresh.validate("\\n".join(values)), values[:2] + values[3:])
 
     def test_missing_source_fails_closed(self):
         with patch.object(refresh, "SOURCE_URL", ""):
