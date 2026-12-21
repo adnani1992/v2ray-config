@@ -2,6 +2,13 @@ name: Refresh V2Ray subscription
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/github-actions.yml"
+      - "process/**"
+      - "README.md"
   schedule:
     - cron: "*/10 * * * *"
   push:
@@ -9,7 +16,7 @@ on:
       - main
     paths:
       - ".github/workflows/github-actions.yml"
-      - "process/refresh.py"
+      - "process/**"
 
 permissions:
   contents: write
@@ -19,7 +26,22 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Unit tests
+        run: python -m unittest discover -s process -p "test_*.py" -v
+
   refresh:
+    if: github.event_name != 'pull_request'
+    needs: validate
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
