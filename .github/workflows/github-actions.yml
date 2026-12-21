@@ -1,34 +1,47 @@
-name:
-    First Cron Jobs
-   
-    # Controls when the workflow will run
-on: [push]
-    # Triggers the workflow every 5 minutes
-    # schedule:
-    #   - cron: "*/5 * * * *"
+name: Refresh V2Ray subscription
 
-   
-        # A workflow run is made up of one or more jobs that can run sequentially or in parallel sdfs
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "*/10 * * * *"
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/github-actions.yml"
+      - "process/refresh.py"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: v2ray-subscription-refresh
+  cancel-in-progress: false
+
 jobs:
-    # This workflow contains a single job called "cron"
-    crons:
-
-      # The type of runner that the job will run on
-      runs-on: ubuntu-latest
-   
-      # Steps represent a sequence of tasks that will be executed as part of the job
-      steps:
-        - uses: actions/checkout@v2
-          with:
-            php-version: '7.4'
-        - name: Run PHP code
-          shell: php {0}
-          run: |
-              <?php
-              $welcome = "Hello, world";
-              echo $welcome;
-
-        # Runs a single command using the runners shell
-        - name: Run a one-line script
-           
-          run: echo Hello, world!
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Fetch and validate subscription
+        env:
+          V2RAY_SOURCE_URL: ${{ vars.V2RAY_SOURCE_URL }}
+          V2RAY_MIN_ITEMS: ${{ vars.V2RAY_MIN_ITEMS || '5' }}
+        run: python process/refresh.py
+      - name: Commit only a validated change
+        run: |
+          if git diff --quiet -- config_file.txt; then
+            echo "No subscription changes."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add config_file.txt
+          git commit -m "chore: refresh validated V2Ray subscription"
+          git push
